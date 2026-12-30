@@ -107,15 +107,27 @@ function renderHistory(){
  $("#historyList").innerHTML=events.map(e=>`<div class="timeline-item"><div class="timeline-dot"></div><div><strong>${escapeHTML(e.title||"Movimentação")} · ${escapeHTML(e.r.id)}</strong><p>${escapeHTML(e.r.requester)} · ${escapeHTML(stores[e.r.store]||e.r.store)}</p><small>${escapeHTML(e.meta||"")}</small></div></div>`).join("")||`<div class="empty-state">Nenhuma movimentação encontrada. Ajuste os filtros ou limpe a pesquisa.</div>`;
 }
 function openNewRequest(){
- $("#requesterInput").value=currentName();$("#requestStore").value=role==="employee"?selectedStore:(selectedStore==="all"?"canelinha":selectedStore);
+ const store=role==="employee"?selectedStore:(selectedStore==="all"?"canelinha":selectedStore);
+ $("#requesterInput").value=currentName();$("#requestStore").value=store;
+ $("#sectorInput").value="";$("#requestPriority").value="Normal";
+ $("#requestContext").textContent=`Solicitação de ${stores[store]} · ${currentName()}`;
  $("#formItems").innerHTML="";addFormItem();$("#requestNotes").value="";$("#modalBackdrop").classList.add("open");
 }
+const requestUnits = ["UN","CX","PCT","KG","G","LT","ML","MT","M²","M³","PAR","JG","RL","SC"];
+function knownProducts(){
+ const names=requests.flatMap(r=>r.items.map(i=>String(i.name||"").trim())).filter(Boolean);
+ return [...new Map(names.map(name=>[name.toLocaleLowerCase("pt-BR"),name])).values()].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+}
 function addFormItem(){
- const div=document.createElement("div");div.className="form-item";
- div.innerHTML=`<label>Produto<input class="item-name" required placeholder="Nome do produto"></label><label>Quantidade<input class="item-qty" required placeholder="Ex.: 2 un."></label><label>Marca / modelo<input class="item-ref" placeholder="Opcional"></label><button type="button" class="remove-item" title="Remover">×</button>`;
- $(".remove-item",div).onclick=()=>{if($$(".form-item").length>1)div.remove();else toast("A solicitação precisa ter pelo menos um produto.")};
+ const div=document.createElement("div");div.className="form-item request-form-item";
+ const listId="requestProductSuggestions";
+ div.innerHTML=`<label>Produto<input class="item-name" required list="${listId}" placeholder="Digite ou escolha um produto"></label><label>Quantidade<input class="item-qty" type="number" min="0.01" step="any" required placeholder="Qtd."></label><label>Unidade<select class="item-unit">${requestUnits.map(u=>`<option value="${u}" ${u==="UN"?"selected":""}>${u}</option>`).join("")}</select></label><button type="button" class="remove-item" title="Remover produto" aria-label="Remover produto">×</button>`;
+ if(!$("#requestProductSuggestions")){const dl=document.createElement("datalist");dl.id=listId;document.body.append(dl)}
+ $("#requestProductSuggestions").innerHTML=knownProducts().map(name=>`<option value="${escapeHTML(name)}"></option>`).join("");
+ $(".remove-item",div).onclick=()=>{if($$(".request-form-item").length>1)div.remove();else toast("A solicitação precisa ter pelo menos um produto.")};
  $("#formItems").append(div);
 }
+
 function openDetail(id){
  const r=requests.find(x=>x.id===id);if(!r)return;activeRequest=id;
  $("#detailTitle").textContent=`${r.id} · ${r.items[0]?.name||"Solicitação"}`;
@@ -200,7 +212,7 @@ function bind(){
  $("#closeDetail").onclick=()=>$("#detailBackdrop").classList.remove("open");
  $("#closeAction").onclick=$("#cancelAction").onclick=()=>$("#actionBackdrop").classList.remove("open");
  $("#addItemBtn").onclick=addFormItem;
- $("#requestForm").onsubmit=e=>{e.preventDefault();const items=$$(".form-item").map(el=>({name:$(".item-name",el).value.trim(),qty:$(".item-qty",el).value.trim(),reference:$(".item-ref",el).value.trim(),status:"pending"}));if(items.some(i=>!i.name||!i.qty))return;const id="SOL-"+String(Math.max(108,...requests.map(r=>Number(r.id.split("-")[1])||0))+1).padStart(4,"0");const r={id,store:$("#requestStore").value,requester:$("#requesterInput").value,sector:$("#sectorInput").value,priority:$("#requestPriority").value,created:todayISO(),notes:$("#requestNotes").value,items,history:[["Solicitação criada",`${$("#requesterInput").value} · ${nowText()}`]]};requests.unshift(r);save();$("#modalBackdrop").classList.remove("open");render();navigate("requests");toast("Solicitação cadastrada com sucesso.")};
+ $("#requestForm").onsubmit=e=>{e.preventDefault();const items=$$(".request-form-item").map(el=>{const quantity=Number($(".item-qty",el).value),unit=$(".item-unit",el).value;return {name:$(".item-name",el).value.trim(),qty:`${quantity} ${unit}`,unit,reference:"",status:"pending"}});if(items.some(i=>!i.name||!Number.isFinite(Number(i.qty.split(" ")[0]))||Number(i.qty.split(" ")[0])<=0)){toast("Confira os produtos e as quantidades informadas.");return;}const id="SOL-"+String(Math.max(108,...requests.map(r=>Number(r.id.split("-")[1])||0))+1).padStart(4,"0");const r={id,store:$("#requestStore").value,requester:$("#requesterInput").value,sector:"",priority:"Normal",created:todayISO(),notes:$("#requestNotes").value,items,history:[["Solicitação criada",`${$("#requesterInput").value} · ${nowText()}`]]};requests.unshift(r);if(!save())return;$("#modalBackdrop").classList.remove("open");render();navigate("requests");toast("Solicitação cadastrada com sucesso.")};
  $("#searchInput").oninput=renderRequests;["requestStoreFilter","requestDateFrom","requestDateTo"].forEach(id=>{const el=$("#"+id);if(el)el.addEventListener("change",renderRequests)});["historySearch","historyDateFrom","historyDateTo"].forEach(id=>{const el=$("#"+id);if(el)el.addEventListener(id==="historySearch"?"input":"change",renderHistory)});$("#statusFilter").innerHTML='<option value="">Todas as situações</option>'+Object.entries(statusLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");$("#statusFilter").onchange=renderRequests;$("#priorityFilter").onchange=renderRequests;
  $("#requestTable").onclick=e=>{const tr=e.target.closest("[data-open]");if(tr)openDetail(tr.dataset.open)};
  $("#mobileRequestList").onclick=e=>{const el=e.target.closest("[data-open]");if(el)openDetail(el.dataset.open)};

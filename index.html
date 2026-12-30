@@ -107,10 +107,14 @@
         <div class="panel transfer-form-panel" id="transferFormPanel" role="dialog" aria-modal="true" aria-labelledby="transferFormTitle">
           <div class="panel-head transfer-form-head"><div><div class="eyebrow">MOVIMENTAÇÃO ENTRE UNIDADES</div><h3 id="transferFormTitle">Nova solicitação de transferência</h3><p>Informe os produtos e a loja que deverá fornecê-los.</p></div><button class="icon-btn" id="closeTransferForm" aria-label="Fechar">×</button></div>
           <form id="transferForm" class="transfer-form">
-            <div class="transfer-form-section"><div class="transfer-section-title"><span>01</span><div><strong>Origem e destino</strong><small>Identifique quem está solicitando e quem fornecerá.</small></div></div><div class="form-grid"><label>Solicitante<input id="transferRequester" required></label><label>Loja solicitante<select id="transferOrigin"><option value="canelinha">Verona Canelinha (CNL)</option><option value="governador">Verona Governador (GCR)</option></select></label><label>Loja fornecedora<select id="transferDestination"><option value="governador">Verona Governador (GCR)</option><option value="canelinha">Verona Canelinha (CNL)</option></select></label><label>Motivo<input id="transferReason" placeholder="Ex.: necessidade operacional"></label></div></div>
-            <div class="transfer-form-section"><div class="transfer-section-title"><span>02</span><div><strong>Produtos solicitados</strong><small>Inclua todos os produtos nesta transferência.</small></div></div><div class="form-section-head"><div><h3>Produtos</h3><p>Adicione todos os produtos nesta transferência.</p></div><button type="button" class="btn btn-outline btn-small" id="addTransferItem">＋ Adicionar produto</button></div>
+            <div class="transfer-context" id="transferContext">Solicitação da sua loja para a outra unidade.</div>
+            <input type="hidden" id="transferRequester">
+            <input type="hidden" id="transferOrigin">
+            <input type="hidden" id="transferDestination">
+            <input type="hidden" id="transferReason" value="">
+            <div class="transfer-form-section"><div class="transfer-section-title"><span>01</span><div><strong>Produtos solicitados</strong><small>Informe o produto, a quantidade e a unidade.</small></div></div><div class="form-section-head"><div><h3>Produtos</h3><p>Adicione todos os produtos nesta transferência.</p></div><button type="button" class="btn btn-outline btn-small" id="addTransferItem">＋ Adicionar produto</button></div>
             <div id="transferFormItems" class="form-items"></div></div>
-            <div class="transfer-form-section transfer-notes-section"><div class="transfer-section-title"><span>03</span><div><strong>Observações</strong><small>Informações adicionais para a loja fornecedora.</small></div></div><label class="transfer-notes-label"><textarea id="transferNotes" rows="3" placeholder="Descreva detalhes, urgência ou orientações para a transferência..."></textarea></label></div>
+            <div class="transfer-form-section transfer-notes-section"><div class="transfer-section-title"><span>02</span><div><strong>Observações</strong><small>Informações adicionais para a loja fornecedora.</small></div></div><label class="transfer-notes-label"><textarea id="transferNotes" rows="3" placeholder="Algum detalhe importante para a outra loja? (opcional)"></textarea></label></div>
             <div class="modal-actions transfer-form-actions"><button type="button" class="btn btn-outline" id="cancelTransferForm">Cancelar</button><button type="submit" class="btn btn-primary">Enviar solicitação</button></div>
           </form>
         </div>
@@ -145,15 +149,14 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <div class="modal-head"><div><div class="eyebrow">CENTRAL DE COMPRAS</div><h2 id="modalTitle">Nova solicitação</h2></div><button class="icon-btn" id="closeModal" aria-label="Fechar">×</button></div>
       <form id="requestForm">
-        <div class="form-grid">
-          <label>Solicitante<input id="requesterInput" required value="João Funcionário"></label>
-          <label>Loja<select id="requestStore"><option value="canelinha">Verona Canelinha</option><option value="governador">Verona Governador</option></select></label>
-          <label>Setor<input id="sectorInput" placeholder="Ex.: Oficina, administrativo"></label>
-          <label>Prioridade<select id="requestPriority"><option>Normal</option><option>Alta</option><option>Urgente</option></select></label>
-        </div>
-        <div class="form-section-head"><div><h3>Produtos solicitados</h3><p>Inclua um ou mais itens na mesma solicitação.</p></div><button type="button" class="btn btn-outline btn-small" id="addItemBtn">＋ Adicionar produto</button></div>
+        <p class="request-context" id="requestContext">Solicitação da sua loja</p>
+        <input type="hidden" id="requesterInput" value="João Funcionário">
+        <input type="hidden" id="requestStore" value="canelinha">
+        <input type="hidden" id="sectorInput" value="">
+        <input type="hidden" id="requestPriority" value="Normal">
+        <div class="form-section-head"><div><h3>O que você precisa?</h3><p>Informe o produto, a quantidade e a unidade.</p></div><button type="button" class="btn btn-outline btn-small" id="addItemBtn">＋ Adicionar produto</button></div>
         <div id="formItems" class="form-items"></div>
-        <label>Observações gerais<textarea id="requestNotes" rows="2" placeholder="Detalhes adicionais, aplicação ou necessidade..."></textarea></label>
+        <label>Observação <span class="optional-label">(opcional)</span><textarea id="requestNotes" rows="2" placeholder="Algum detalhe importante para o comprador?"></textarea></label>
         <div class="modal-actions"><button type="button" class="btn btn-outline" id="cancelModal">Cancelar</button><button type="submit" class="btn btn-primary">Enviar solicitação</button></div>
       </form>
     </div>
