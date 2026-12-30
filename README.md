@@ -57,3 +57,16 @@ O servidor Node.js serve os arquivos estáticos. Ele ainda não é um backend co
 - O item passa para **Aguardando entrega / confirmação** (status interno `delivery`).
 - O funcionário abre a mesma solicitação e toca em **Confirmar que recebi** no produto que chegou.
 - O item passa para **Recebido**, e a movimentação fica no histórico.
+
+
+## PWA e atualização após deploy
+
+O projeto agora inclui:
+- `manifest.webmanifest`: nome, ícones e modo de instalação.
+- `sw.js`: cache offline com estratégia network-first.
+- `pwa.js`: registro do Service Worker e verificação de atualização quando o app é aberto.
+- Ícones 192x192, 512x512 e maskable.
+
+Depois de publicar uma nova versão na Vercel, o aplicativo verifica o `sw.js` no servidor quando é aberto. Quando identifica uma nova versão, instala o novo cache e recarrega a página automaticamente para carregar os arquivos atualizados. Se estiver sem internet, utiliza a última versão em cache.
+
+Observação: o navegador precisa abrir/conectar ao site para descobrir um deploy novo. Um PWA não consegue receber uma publicação enquanto está totalmente fechado e sem conexão.
