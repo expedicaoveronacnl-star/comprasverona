@@ -1,8 +1,8 @@
 {
   "id": "/",
   "name": "Central de Compras Verona",
-  "short_name": "Compras Verona",
-  "description": "Central de solicitações e acompanhamento de compras",
+  "short_name": "Verona Compras",
+  "description": "Central de Compras e Transferências entre lojas Verona",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

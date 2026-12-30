@@ -77,3 +77,10 @@ Observação: o navegador precisa abrir/conectar ao site para descobrir um deplo
 Foi incluído o módulo **Transferências entre lojas**, integrado ao menu da Central de Compras. Permite solicitar transferências nos dois sentidos (CNL ↔ GCR), cadastrar vários produtos, informar disponibilidade parcial, manter quantidade pendente, registrar envios parciais e confirmar recebimentos. Os dados de demonstração ficam em `localStorage` no navegador, separados dos registros de compras.
 
 Nesta versão, o seletor de perfil continua sendo uma simulação: funcionários conseguem executar ações na loja selecionada; comprador e diretoria visualizam. A autorização individual por usuário e loja deverá ser aplicada quando o sistema receber login e banco de dados Supabase.
+
+
+## Atualização de 30/12/2026
+- Corrigido o registro dos eventos das ações dos cartões de transferência (disponibilidade, envio, recebimento, edição, cancelamento, exclusão e histórico).
+- Adicionada validação e tratamento de erros nas ações.
+- Atualizada a identidade visual com o logotipo oficial Verona e ícones PWA.
+- Cache do PWA atualizado para v8.
