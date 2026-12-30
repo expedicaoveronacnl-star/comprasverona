@@ -70,3 +70,10 @@ O projeto agora inclui:
 Depois de publicar uma nova versão na Vercel, o aplicativo verifica o `sw.js` no servidor quando é aberto. Quando identifica uma nova versão, instala o novo cache e recarrega a página automaticamente para carregar os arquivos atualizados. Se estiver sem internet, utiliza a última versão em cache.
 
 Observação: o navegador precisa abrir/conectar ao site para descobrir um deploy novo. Um PWA não consegue receber uma publicação enquanto está totalmente fechado e sem conexão.
+
+
+## Módulo de transferências entre lojas (protótipo)
+
+Foi incluído o módulo **Transferências entre lojas**, integrado ao menu da Central de Compras. Permite solicitar transferências nos dois sentidos (CNL ↔ GCR), cadastrar vários produtos, informar disponibilidade parcial, manter quantidade pendente, registrar envios parciais e confirmar recebimentos. Os dados de demonstração ficam em `localStorage` no navegador, separados dos registros de compras.
+
+Nesta versão, o seletor de perfil continua sendo uma simulação: funcionários conseguem executar ações na loja selecionada; comprador e diretoria visualizam. A autorização individual por usuário e loja deverá ser aplicada quando o sistema receber login e banco de dados Supabase.

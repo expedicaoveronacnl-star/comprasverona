@@ -25,22 +25,22 @@ const visibleRequests = () => requests.filter(r => (role==="director" ? true : r
 const countStatuses = (items) => Object.keys(statusLabels).map(k=>({key:k,label:statusLabels[k],count:items.filter(i=>i.status===k).length}));
 function addHistory(r,title,by="Comprador"){r.history.unshift([title,`${by} · ${nowText()}`]);}
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
-function currentName(){return role==="buyer"?"Comprador Verona":role==="director"?"Diretoria":"João Funcionário"}
+function currentName(){return role==="buyer"?"Comprador Verona":role==="director"?"Diretoria":selectedStore==="governador"?"Carlos Silva":"João Funcionário"}
 function render(){
  const isEmployee=role==="employee", isDirector=role==="director";
  $("#profileName").textContent=currentName();$("#profileRole").textContent=isEmployee?"Funcionário":isDirector?"Diretoria":"Comprador";
  $("#profileAvatar").textContent=isEmployee?"JF":isDirector?"DR":"CV";
  $("#roleSelect").value=role;
- $("#storeSwitchWrap").style.display=isEmployee?"block":"block";
+ $("#storeSwitchWrap").style.display="block";
  $("#storeSelect").value=selectedStore;
- $("#storeSelect").disabled=isEmployee;
- $("#welcomeTitle").textContent=isEmployee?"Olá, João!":isDirector?"Olá, Diretoria!":"Olá, comprador!";
+ $("#storeSelect").disabled=false;
+ $("#welcomeTitle").textContent=isEmployee?`Olá, ${currentName().split(" ")[0]}!`:isDirector?"Olá, Diretoria!":"Olá, comprador!";
  $("#welcomeText").textContent=isEmployee?"Acompanhe as solicitações da sua loja.":isDirector?"Acompanhe as solicitações das duas lojas.":"Organize as solicitações e atualize o andamento das compras.";
  $("#todayLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
  const reqs=visibleRequests();
  const items=reqs.flatMap(r=>r.items.map(it=>({...it,request:r})));
  const stats=isEmployee?[
-  ["Meus pedidos",reqs.filter(r=>r.requester==="João Funcionário").length,"☷","blue","Solicitações registradas"],
+  ["Meus pedidos",reqs.filter(r=>r.requester===currentName()).length,"☷","blue","Solicitações registradas"],
   ["Aguardando",items.filter(i=>i.status==="pending"||i.status==="approved"||i.status==="scheduled").length,"◷","orange","Aguardando andamento"],
   ["Comprados",items.filter(i=>i.status==="ordered"||i.status==="delivery").length,"▣","purple","Em processo de entrega"],
   ["Recebidos",items.filter(i=>i.status==="received").length,"✓","green","Itens confirmados"]
@@ -170,10 +170,10 @@ function exportCsv(type){
  const csv="\ufeff"+rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download=`relatorio_${type}.csv`;a.click();URL.revokeObjectURL(a.href);toast("Relatório exportado.");
 }
-function navigate(view){currentView=view;$$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const titles={overview:"Visão geral",requests:"Solicitações",schedule:"Programação",history:"Histórico",reports:"Relatórios"};$("#pageTitle").textContent=titles[view];$("#pageEyebrow").textContent=view==="overview"?"ACOMPANHAMENTO":view.toUpperCase();if(view==="requests")renderRequests();if(view==="schedule")renderSchedule();if(view==="history")renderHistory();$("#sidebar").classList.remove("open")}
+function navigate(view){currentView=view;$$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const titles={overview:"Visão geral",requests:"Solicitações",transfers:"Transferências entre lojas",schedule:"Programação",history:"Histórico",reports:"Relatórios"};$("#pageTitle").textContent=titles[view];$("#pageEyebrow").textContent=view==="overview"?"ACOMPANHAMENTO":view.toUpperCase();if(view==="requests")renderRequests();if(view==="transfers"&&window.renderTransfers)window.renderTransfers();if(view==="schedule")renderSchedule();if(view==="history")renderHistory();$("#sidebar").classList.remove("open")}
 function bind(){
- $("#roleSelect").onchange=e=>{role=e.target.value;selectedStore=role==="employee"?"canelinha":"all";render();toast("Visualização alterada.")};
- $("#storeSelect").onchange=e=>{selectedStore=e.target.value;render()};
+ $("#roleSelect").onchange=e=>{role=e.target.value;selectedStore=role==="employee"?"canelinha":"all";render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();toast("Visualização alterada.")};
+ $("#storeSelect").onchange=e=>{selectedStore=e.target.value;render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();toast(`Visualizando ${stores[selectedStore]}.`)};
  $$(".nav-item").forEach(b=>b.onclick=()=>navigate(b.dataset.view));
  $$("[data-goto]").forEach(b=>b.onclick=()=>navigate(b.dataset.goto));
  $("#newRequestBtn").onclick=$("#newRequestBtn2").onclick=openNewRequest;

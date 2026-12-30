@@ -1,10 +1,12 @@
 const CACHE_PREFIX = "central-compras-verona-";
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const APP_FILES = [
   "/",
   "/index.html",
   "/styles.css",
   "/app.js",
+  "/transfers.js",
+  "/pwa.js",
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
