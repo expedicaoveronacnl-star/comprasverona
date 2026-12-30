@@ -239,3 +239,8 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 .brand-logo{width:54px;height:54px;object-fit:contain;border-radius:10px;background:#fff;flex:0 0 54px}
 .brand{gap:12px}
 @media(max-width:760px){.brand-logo{width:48px;height:48px;flex-basis:48px}}
+
+/* Corrige a abertura/fechamento dos diálogos do módulo de transferências.
+   O modal global usa a classe .open; o atributo hidden sozinho não o exibe. */
+#transferDialogBackdrop.open{display:flex!important}
+#transferDialogBackdrop[hidden]{display:none!important}

@@ -49,13 +49,13 @@ function addItem(){const d=document.createElement('div');d.className='form-item 
 let editingId=null;
 function openForm(t=null){editingId=t?.id||null;const origin=t?.from||(role()==='employee'?store():(store()==='all'?'canelinha':store()));$('#transferRequester').value=t?.requester||actor();$('#transferOrigin').value=origin;$('#transferOrigin').disabled=role()==='employee';$('#transferDestination').value=origin==='canelinha'?'governador':'canelinha';$('#transferFormItems').innerHTML='';addItem();$('#transferReason').value=t?.reason||'';$('#transferNotes').value=t?.notes||'';if(t){$('#transferFormItems').innerHTML='';(Array.isArray(t.items)?t.items:[]).forEach(it=>{addItem();const el=$('#transferFormItems').lastElementChild;el.querySelector('.transfer-name').value=it.name;el.querySelector('.transfer-qty').value=it.qty;el.querySelector('.transfer-unit').value=it.unit||'un.';});}$('#transferFormPanel').hidden=false;$('#transferFormPanel').querySelector('h3').textContent=t?'Editar solicitação de transferência':'Nova solicitação de transferência';$('#transferFormPanel').querySelector('button[type=submit]').textContent=t?'Salvar alterações':'Enviar solicitação';$('#transferFormPanel').scrollIntoView({behavior:'smooth',block:'start'})}
 
-function closeTransferDialog(){const back=$('#transferDialogBackdrop');back.hidden=true;$('#transferDialogBody').innerHTML='';$('#transferDialogActions').innerHTML=''}
+function closeTransferDialog(){const back=$('#transferDialogBackdrop');back.classList.remove('open');back.hidden=true;$('#transferDialogBody').innerHTML='';$('#transferDialogActions').innerHTML=''}
 function dialog({title,body,confirmText='Confirmar',danger=false,onConfirm=null,showCancel=true}){
  const back=$('#transferDialogBackdrop');$('#transferDialogTitle').textContent=title;$('#transferDialogBody').innerHTML=body;
  const actions=$('#transferDialogActions');actions.innerHTML='';
  if(showCancel){const cancel=document.createElement('button');cancel.type='button';cancel.className='btn btn-outline';cancel.textContent='Voltar';cancel.onclick=closeTransferDialog;actions.append(cancel)}
  const ok=document.createElement('button');ok.type='button';ok.className='btn '+(danger?'btn-danger':'btn-primary');ok.textContent=confirmText;ok.onclick=()=>{if(onConfirm&&onConfirm()===false)return;closeTransferDialog()};actions.append(ok);
- back.hidden=false;ok.focus();
+ back.hidden=false;back.classList.add('open');ok.focus();
 }
 function quantityDialog(type,t,it){
  const map={availability:{title:'Informar disponibilidade',label:'Quantidade que a loja consegue disponibilizar',max:it.pending,initial:it.pending,button:'Salvar disponibilidade'},send:{title:'Registrar envio',label:'Quantidade efetivamente enviada',max:it.approved-it.sent,initial:it.approved-it.sent,button:'Registrar envio'},receive:{title:'Confirmar recebimento',label:'Quantidade efetivamente recebida',max:it.sent-it.received,initial:it.sent-it.received,button:'Confirmar recebimento'}};
