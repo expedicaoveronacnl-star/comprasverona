@@ -3,7 +3,16 @@ const $$ = (s, root=document) => [...root.querySelectorAll(s)];
 const stores = {canelinha:"Verona Canelinha",governador:"Verona Governador"};
 const statusLabels = {pending:"Aguardando aprovação",approved:"Aprovado",scheduled:"Programado para compra",ordered:"Já pedido / Comprado",delivery:"Aguardando entrega",received:"Recebido",rejected:"Recusado",cancelled:"Cancelado"};
 const statusClass = {pending:"pending",approved:"approved",scheduled:"scheduled",ordered:"ordered",delivery:"delivery",received:"received",rejected:"rejected",cancelled:"cancelled"};
-const todayISO = () => new Date().toISOString().slice(0,10);
+const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const parseDateTime = value => {
+ if(!value) return 0;
+ const raw=String(value);
+ let m=raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+ if(m) return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime();
+ m=raw.match(/(\d{2})\/(\d{2})\/(\d{4})(?:[ ,·]+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+ return m ? new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime() : 0;
+};
+const escapeHTML = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtDate = d => d ? new Date(d+"T12:00:00").toLocaleDateString("pt-BR") : "Sem data";
 const nowText = () => new Date().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
 const sample = [
@@ -17,9 +26,11 @@ const sample = [
  {id:"SOL-0105",store:"governador",requester:"Mariana Costa",sector:"Administrativo",priority:"Normal",created:"2026-12-26",notes:"",items:[
   {name:"Papel A4",qty:"10 resmas",status:"ordered",buyDate:"2026-12-30",supplier:"Papelaria União",price:"285,00",eta:"2027-01-05"}],history:[["Solicitação criada","Mariana Costa · 26/12/2026 16:05"],["Compra aprovada","Comprador · 27/12/2026 09:00"]]}
 ];
-let requests = JSON.parse(localStorage.getItem("verona_demo_requests")||"null") || sample;
+let requests;
+try { const stored=JSON.parse(localStorage.getItem("verona_demo_requests")||"null"); requests=Array.isArray(stored)?stored:sample; }
+catch(error) { console.warn("Dados locais de solicitações inválidos; usando dados de demonstração.",error); requests=sample; }
 let role = "employee", selectedStore = "canelinha", currentView = "overview", activeRequest = null;
-const save = () => localStorage.setItem("verona_demo_requests",JSON.stringify(requests));
+const save = () => { try { localStorage.setItem("verona_demo_requests",JSON.stringify(requests)); return true; } catch(error) { console.error("Falha ao salvar solicitações",error); toast("Não foi possível salvar. Verifique o armazenamento do navegador."); return false; } };
 const allItems = () => requests.flatMap(r=>r.items.map((it,i)=>({...it,request:r,itemIndex:i})));
 const visibleRequests = () => requests.filter(r => (role==="director" ? true : role==="buyer" ? (selectedStore==="all"||r.store===selectedStore) : r.store===selectedStore));
 const countStatuses = (items) => Object.keys(statusLabels).map(k=>({key:k,label:statusLabels[k],count:items.filter(i=>i.status===k).length}));
@@ -60,19 +71,26 @@ function render(){
 }
 function requestRow(r){
  const states=[...new Set(r.items.map(i=>i.status))];
- const top=states[0]||"pending";
- return `<div class="request-row" data-open="${r.id}"><div class="request-symbol">▤</div><div class="request-main"><strong>${r.id} · ${r.items.map(i=>i.name).join(", ")}</strong><small>${r.requester} · ${stores[r.store]} · ${fmtDate(r.created)}</small></div><div class="request-meta"><span class="pill ${statusClass[top]}">${statusLabels[top]}</span><span class="muted">${r.items.length} item(ns)</span></div></div>`;
+ const top=states.length===1?(states[0]||"pending"):"mixed";
+ return `<div class="request-row" data-open="${escapeHTML(r.id)}"><div class="request-symbol">▤</div><div class="request-main"><strong>${escapeHTML(r.id)} · ${r.items.map(i=>escapeHTML(i.name)).join(", ")}</strong><small>${escapeHTML(r.requester)} · ${escapeHTML(stores[r.store]||r.store)} · ${fmtDate(r.created)}</small></div><div class="request-meta"><span class="pill ${top==="mixed"?"pending":(statusClass[top]||"")}">${top==="mixed"?"Situações variadas":escapeHTML(statusLabels[top]||"Sem situação")}</span><span class="muted">${r.items.length} item(ns)</span></div></div>`;
 }
 function renderRequests(){
+ const q=($("#searchInput")?.value||"").trim().toLocaleLowerCase("pt-BR");
+ const st=$("#statusFilter")?.value||"", pr=$("#priorityFilter")?.value||"", storeFilter=$("#requestStoreFilter")?.value||"";
+ const from=$("#requestDateFrom")?.value||"", to=$("#requestDateTo")?.value||"";
  const reqs=visibleRequests().filter(r=>{
-  const q=($("#searchInput")?.value||"").toLowerCase(), st=$("#statusFilter")?.value||"", pr=$("#priorityFilter")?.value||"";
-  return (!q||`${r.id} ${r.requester} ${r.items.map(i=>i.name).join(" ")}`.toLowerCase().includes(q))&&(!pr||r.priority===pr)&&(!st||r.items.some(i=>i.status===st));
- }).sort((a,b)=>priorityScore(a.priority)-priorityScore(b.priority)||a.created.localeCompare(b.created));
+  const hay=[r.id,r.requester,r.sector,r.notes,stores[r.store],...r.items.flatMap(i=>[i.name,i.reference,i.supplier])].join(" ").toLocaleLowerCase("pt-BR");
+  const date=String(r.created||"").slice(0,10);
+  return (!q||hay.includes(q))&&(!pr||r.priority===pr)&&(!storeFilter||r.store===storeFilter)&&(!from||date>=from)&&(!to||date<=to)&&(!st||r.items.some(i=>i.status===st));
+ }).sort((a,b)=>priorityScore(a.priority)-priorityScore(b.priority)||parseDateTime(b.created)-parseDateTime(a.created));
  $("#requestCount").textContent=`${reqs.length} solicitação(ões)`;
  $("#requestSubtitle").textContent=role==="employee"?"Pedidos visíveis da sua loja":"Pedidos das lojas selecionadas";
- $("#requestTable").innerHTML=reqs.map(r=>`<tr data-open="${r.id}"><td class="id-cell"><strong>${r.id}</strong><small>${fmtDate(r.created)}</small></td><td>${r.requester}<small style="display:block;color:#98a3af;margin-top:3px">${stores[r.store]}</small></td><td>${r.items.length} produto(s)</td><td><span class="pill ${r.priority==="Urgente"?"rejected":r.priority==="Alta"?"pending":"approved"}">${r.priority}</span></td><td>${fmtDate(r.created)}</td><td><span class="pill ${statusClass[r.items[0]?.status||"pending"]}">${statusLabels[r.items[0]?.status||"pending"]}</span></td><td>›</td></tr>`).join("")||`<tr><td colspan="7" class="empty-state">Nenhum pedido encontrado.</td></tr>`;
- $("#mobileRequestList").innerHTML=reqs.map(requestRow).join("")||`<div class="empty-state">Nenhum pedido encontrado.</div>`;
+ const summaryStatus=r=>{const states=[...new Set(r.items.map(i=>i.status))];return states.length===1?(states[0]||"pending"):"mixed"};
+ const statusText=key=>key==="mixed"?"Situações variadas":(statusLabels[key]||"Sem situação");
+ $("#requestTable").innerHTML=reqs.map(r=>{const state=summaryStatus(r);return `<tr data-open="${escapeHTML(r.id)}"><td class="id-cell"><strong>${escapeHTML(r.id)}</strong><small>${fmtDate(r.created)}</small></td><td>${escapeHTML(r.requester)}<small style="display:block;color:#98a3af;margin-top:3px">${escapeHTML(stores[r.store]||r.store)}</small></td><td>${r.items.length} produto(s)</td><td><span class="pill ${r.priority==="Urgente"?"rejected":r.priority==="Alta"?"pending":"approved"}">${escapeHTML(r.priority)}</span></td><td>${fmtDate(r.created)}</td><td><span class="pill ${state==="mixed"?"pending":(statusClass[state]||"")}">${escapeHTML(statusText(state))}</span></td><td aria-hidden="true">›</td></tr>`}).join("")||`<tr><td colspan="7" class="empty-state">Nenhum pedido encontrado. Ajuste os filtros ou limpe a pesquisa.</td></tr>`;
+ $("#mobileRequestList").innerHTML=reqs.map(requestRow).join("")||`<div class="empty-state">Nenhum pedido encontrado. Ajuste os filtros ou limpe a pesquisa.</div>`;
 }
+
 function priorityScore(p){return p==="Urgente"?0:p==="Alta"?1:2}
 function renderSchedule(){
  const items=visibleRequests().flatMap(r=>r.items.map((it,index)=>({...it,r,index}))).filter(x=>["scheduled","approved"].includes(x.status));
@@ -81,11 +99,12 @@ function renderSchedule(){
  const cards=dates.slice(0,3).map(d=>`<div class="schedule-card"><div class="day">${new Date(d+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"short"}).toUpperCase()}</div><h3>${fmtDate(d)}</h3><p>Compras programadas</p><div class="count">${byDate[d]}</div></div>`);
  cards.push(`<div class="schedule-card empty"><div class="day">SEM DATA DEFINIDA</div><h3>${byDate.sem||0} item(ns)</h3><p>Aguardando programação</p><div class="count">—</div></div>`);
  $("#scheduleGrid").innerHTML=cards.join("");
- $("#scheduledItems").innerHTML=items.length?items.map(x=>`<div class="request-row" data-open="${x.r.id}"><div class="request-symbol">▣</div><div class="request-main"><strong>${x.name} · ${x.qty}</strong><small>${x.r.id} · ${x.r.requester} · ${stores[x.r.store]}</small></div><div class="request-meta"><span class="pill ${statusClass[x.status]}">${x.buyDate?fmtDate(x.buyDate):"Sem data"}</span></div></div>`).join(""):`<div class="empty-state">Nenhum item aguardando programação.</div>`;
+ $("#scheduledItems").innerHTML=items.length?items.map(x=>`<div class="request-row" data-open="${escapeHTML(x.r.id)}"><div class="request-symbol">▣</div><div class="request-main"><strong>${escapeHTML(x.name)} · ${escapeHTML(x.qty)}</strong><small>${escapeHTML(x.r.id)} · ${escapeHTML(x.r.requester)} · ${escapeHTML(stores[x.r.store]||x.r.store)}</small></div><div class="request-meta"><span class="pill ${statusClass[x.status]||""}">${x.buyDate?fmtDate(x.buyDate):"Sem data"}</span></div></div>`).join(""):`<div class="empty-state">Nenhum item aguardando programação.</div>`;
 }
 function renderHistory(){
- const events=visibleRequests().flatMap(r=>r.history.map(h=>({r,title:h[0],meta:h[1]}))).sort((a,b)=>b.meta.localeCompare(a.meta));
- $("#historyList").innerHTML=events.map(e=>`<div class="timeline-item"><div class="timeline-dot"></div><div><strong>${e.title} · ${e.r.id}</strong><p>${e.r.requester} · ${stores[e.r.store]}</p><small>${e.meta}</small></div></div>`).join("")||`<div class="empty-state">Nenhuma movimentação registrada.</div>`;
+ const q=($("#historySearch")?.value||"").trim().toLocaleLowerCase("pt-BR"),from=$("#historyDateFrom")?.value||"",to=$("#historyDateTo")?.value||"";
+ const events=visibleRequests().flatMap(r=>r.history.map((h,index)=>({r,title:Array.isArray(h)?h[0]:h.title,meta:Array.isArray(h)?h[1]:h.meta,stamp:parseDateTime(Array.isArray(h)?h[1]:h.at),index}))).filter(e=>{const hay=[e.title,e.meta,e.r.id,e.r.requester,stores[e.r.store]].join(" ").toLocaleLowerCase("pt-BR"),day=e.stamp?`${new Date(e.stamp).getFullYear()}-${String(new Date(e.stamp).getMonth()+1).padStart(2,"0")}-${String(new Date(e.stamp).getDate()).padStart(2,"0")}`:"";return (!q||hay.includes(q))&&(!from||(day&&day>=from))&&(!to||(day&&day<=to))}).sort((a,b)=>b.stamp-a.stamp||b.index-a.index);
+ $("#historyList").innerHTML=events.map(e=>`<div class="timeline-item"><div class="timeline-dot"></div><div><strong>${escapeHTML(e.title||"Movimentação")} · ${escapeHTML(e.r.id)}</strong><p>${escapeHTML(e.r.requester)} · ${escapeHTML(stores[e.r.store]||e.r.store)}</p><small>${escapeHTML(e.meta||"")}</small></div></div>`).join("")||`<div class="empty-state">Nenhuma movimentação encontrada. Ajuste os filtros ou limpe a pesquisa.</div>`;
 }
 function openNewRequest(){
  $("#requesterInput").value=currentName();$("#requestStore").value=role==="employee"?selectedStore:(selectedStore==="all"?"canelinha":selectedStore);
@@ -104,9 +123,9 @@ function openDetail(id){
  const canManage=role==="buyer"||role==="director";
  const canEmployee=role==="employee";
  const itemsHtml=r.items.map((it,i)=>`<div class="detail-item product-detail-card">
-  <strong>${it.name}</strong><span class="detail-qty">${it.qty}</span>
-  <span class="pill ${statusClass[it.status]}">${statusLabels[it.status]}</span>
-  <span class="detail-supplier">${it.supplier?it.supplier+" · R$ "+it.price:"Fornecedor ainda não registrado"}</span>
+  <strong>${escapeHTML(it.name)}</strong><span class="detail-qty">${escapeHTML(it.qty)}</span>
+  <span class="pill ${statusClass[it.status]}">${escapeHTML(statusLabels[it.status]||"Sem situação")}</span>
+  <span class="detail-supplier">${it.supplier?escapeHTML(it.supplier+" · R$ "+it.price):"Fornecedor ainda não registrado"}</span>
   <div class="product-item-actions">
    ${canManage&&it.status==="ordered"?`<button class="btn btn-primary btn-small" data-arrived="${i}">Marcar que chegou</button>`:""}
    ${canEmployee&&it.status==="delivery"?`<button class="btn btn-primary btn-small" data-confirm-item="${i}">Confirmar que recebi</button>`:""}
@@ -115,7 +134,7 @@ function openDetail(id){
  const hasPending=r.items.some(i=>i.status==="pending");
  const hasOrdered=r.items.some(i=>i.status==="ordered");
  const hasDelivery=r.items.some(i=>i.status==="delivery");
- $("#detailContent").innerHTML=`<div class="detail-meta"><div class="detail-box"><small>Solicitante</small><strong>${r.requester}</strong></div><div class="detail-box"><small>Loja / setor</small><strong>${stores[r.store]} · ${r.sector||"—"}</strong></div><div class="detail-box"><small>Prioridade</small><strong>${r.priority}</strong></div></div><div class="detail-items"><div class="detail-item head"><span>Produto</span><span>Qtd.</span><span>Situação</span><span>Fornecedor / valor</span></div>${itemsHtml}</div><div class="detail-actions">${canManage&&hasPending?`<button class="btn btn-primary" id="approveAll">Aprovar pendentes</button>`:""}${canManage?`<button class="btn btn-outline" id="editItems">Editar itens</button><button class="btn btn-outline" id="buyItems">Registrar compra</button>`:""}${canManage&&hasOrdered?`<span class="action-hint">Use “Marcar que chegou” no produto correspondente.</span>`:""}${canEmployee&&hasDelivery?`<span class="action-hint">Confirme o recebimento em cada produto que chegou.</span>`:""}<button class="btn btn-outline" id="closeDetailBtn">Fechar</button></div><div class="detail-note"><b>Observações:</b> ${r.notes||"Nenhuma observação informada."}</div><div class="detail-history"><h4>Histórico</h4>${r.history.map(h=>`<p>• <b>${h[0]}</b> — ${h[1]}</p>`).join("")}</div>`;
+ $("#detailContent").innerHTML=`<div class="detail-meta"><div class="detail-box"><small>Solicitante</small><strong>${escapeHTML(r.requester)}</strong></div><div class="detail-box"><small>Loja / setor</small><strong>${escapeHTML(stores[r.store]||r.store)} · ${escapeHTML(r.sector||"—")}</strong></div><div class="detail-box"><small>Prioridade</small><strong>${escapeHTML(r.priority)}</strong></div></div><div class="detail-items"><div class="detail-item head"><span>Produto</span><span>Qtd.</span><span>Situação</span><span>Fornecedor / valor</span></div>${itemsHtml}</div><div class="detail-actions">${canManage&&hasPending?`<button class="btn btn-primary" id="approveAll">Aprovar pendentes</button>`:""}${canManage?`<button class="btn btn-outline" id="editItems">Editar itens</button><button class="btn btn-outline" id="buyItems">Registrar compra</button>`:""}${canManage&&hasOrdered?`<span class="action-hint">Use “Marcar que chegou” no produto correspondente.</span>`:""}${canEmployee&&hasDelivery?`<span class="action-hint">Confirme o recebimento em cada produto que chegou.</span>`:""}<button class="btn btn-outline" id="closeDetailBtn">Fechar</button></div><div class="detail-note"><b>Observações:</b> ${escapeHTML(r.notes||"Nenhuma observação informada.")}</div><div class="detail-history"><h4>Histórico</h4>${r.history.map(h=>`<p>• <b>${escapeHTML(h[0])}</b> — ${escapeHTML(h[1])}</p>`).join("")}</div>`;
  $("#detailBackdrop").classList.add("open");
  $("#closeDetailBtn").onclick=()=>$("#detailBackdrop").classList.remove("open");
  if(canManage){
@@ -137,7 +156,7 @@ function openActionForm(mode,r,id){
  const fields=$("#actionFields");
  $("#actionTitle").textContent=isEdit?"Editar produto solicitado":"Registrar compra";
  $("#saveAction").textContent=isEdit?"Salvar alterações":"Registrar compra";
- fields.innerHTML=`<label>Produto<select id="actionItem">${eligible.map(x=>`<option value="${x.index}">${x.index+1}. ${x.it.name} · ${x.it.qty}</option>`).join("")}</select></label>
+ fields.innerHTML=`<label>Produto<select id="actionItem">${eligible.map(x=>`<option value="${x.index}">${x.index+1}. ${escapeHTML(x.it.name)} · ${escapeHTML(x.it.qty)}</option>`).join("")}</select></label>
  <div class="form-grid" id="actionItemFields"></div>`;
  const renderFields=()=>{
   const idx=Number($("#actionItem").value),it=r.items[idx];
@@ -167,8 +186,8 @@ function exportCsv(type){
   if(type==="pending"&&["received","rejected","cancelled"].includes(i.status))return;
   rows.push([r.id,stores[r.store],r.requester,i.name,i.qty,statusLabels[i.status],i.supplier||"",i.price||"",r.created,i.buyDate||"",i.eta||""]);
  }));
- const csv="\ufeff"+rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\n");
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download=`relatorio_${type}.csv`;a.click();URL.revokeObjectURL(a.href);toast("Relatório exportado.");
+ const csv="\ufeff"+rows.map(row=>row.map(v=>{let value=String(v??"");if(/^[=+@\-\t\r]/.test(value))value="'"+value;return `"${value.replace(/"/g,'""')}"`}).join(";")).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download=`relatorio_${type}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("Relatório exportado.");
 }
 function navigate(view){currentView=view;$$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const titles={overview:"Visão geral",requests:"Solicitações",transfers:"Transferências entre lojas",schedule:"Programação",history:"Histórico",reports:"Relatórios"};$("#pageTitle").textContent=titles[view];$("#pageEyebrow").textContent=view==="overview"?"ACOMPANHAMENTO":view.toUpperCase();if(view==="requests")renderRequests();if(view==="transfers"&&window.renderTransfers)window.renderTransfers();if(view==="schedule")renderSchedule();if(view==="history")renderHistory();$("#sidebar").classList.remove("open")}
 function bind(){
@@ -182,7 +201,7 @@ function bind(){
  $("#closeAction").onclick=$("#cancelAction").onclick=()=>$("#actionBackdrop").classList.remove("open");
  $("#addItemBtn").onclick=addFormItem;
  $("#requestForm").onsubmit=e=>{e.preventDefault();const items=$$(".form-item").map(el=>({name:$(".item-name",el).value.trim(),qty:$(".item-qty",el).value.trim(),reference:$(".item-ref",el).value.trim(),status:"pending"}));if(items.some(i=>!i.name||!i.qty))return;const id="SOL-"+String(Math.max(108,...requests.map(r=>Number(r.id.split("-")[1])||0))+1).padStart(4,"0");const r={id,store:$("#requestStore").value,requester:$("#requesterInput").value,sector:$("#sectorInput").value,priority:$("#requestPriority").value,created:todayISO(),notes:$("#requestNotes").value,items,history:[["Solicitação criada",`${$("#requesterInput").value} · ${nowText()}`]]};requests.unshift(r);save();$("#modalBackdrop").classList.remove("open");render();navigate("requests");toast("Solicitação cadastrada com sucesso.")};
- $("#searchInput").oninput=renderRequests;$("#statusFilter").innerHTML='<option value="">Todas as situações</option>'+Object.entries(statusLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");$("#statusFilter").onchange=renderRequests;$("#priorityFilter").onchange=renderRequests;
+ $("#searchInput").oninput=renderRequests;["requestStoreFilter","requestDateFrom","requestDateTo"].forEach(id=>{const el=$("#"+id);if(el)el.addEventListener("change",renderRequests)});["historySearch","historyDateFrom","historyDateTo"].forEach(id=>{const el=$("#"+id);if(el)el.addEventListener(id==="historySearch"?"input":"change",renderHistory)});$("#statusFilter").innerHTML='<option value="">Todas as situações</option>'+Object.entries(statusLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");$("#statusFilter").onchange=renderRequests;$("#priorityFilter").onchange=renderRequests;
  $("#requestTable").onclick=e=>{const tr=e.target.closest("[data-open]");if(tr)openDetail(tr.dataset.open)};
  $("#mobileRequestList").onclick=e=>{const el=e.target.closest("[data-open]");if(el)openDetail(el.dataset.open)};
  $("#recentList").onclick=e=>{const el=e.target.closest("[data-open]");if(el)openDetail(el.dataset.open)};
@@ -201,6 +220,7 @@ function bind(){
    const control=$("#"+id);
    if(control)control.addEventListener("change",()=>$("#sidebar").classList.remove("open"));
  });
- document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#sidebar").classList.remove("open")});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){["modalBackdrop","detailBackdrop","actionBackdrop"].forEach(id=>$("#"+id)?.classList.remove("open"));$("#sidebar").classList.remove("open")}});
+ ["modalBackdrop","detailBackdrop","actionBackdrop"].forEach(id=>{const back=$("#"+id);if(back)back.addEventListener("click",e=>{if(e.target===back)back.classList.remove("open")})});
 }
 bind();render();
