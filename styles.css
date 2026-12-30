@@ -234,6 +234,7 @@ html, body { width:100%; max-width:100%; overflow-x:hidden; }
 }
 
 .transfer-dialog-backdrop[hidden]{display:none!important}
+.transfer-dialog-backdrop:not([hidden]){display:flex!important}
 
 /* Identidade visual oficial Verona */
 .brand-logo{width:54px;height:54px;object-fit:contain;border-radius:10px;background:#fff;flex:0 0 54px}
