@@ -201,10 +201,18 @@ function exportCsv(type){
  const csv="\ufeff"+rows.map(row=>row.map(v=>{let value=String(v??"");if(/^[=+@\-\t\r]/.test(value))value="'"+value;return `"${value.replace(/"/g,'""')}"`}).join(";")).join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));a.download=`relatorio_${type}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("Relatório exportado.");
 }
-function navigate(view){currentView=view;$$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const titles={overview:"Visão geral",requests:"Solicitações",transfers:"Transferências entre lojas",schedule:"Programação",history:"Histórico",reports:"Relatórios"};$("#pageTitle").textContent=titles[view];$("#pageEyebrow").textContent=view==="overview"?"ACOMPANHAMENTO":view.toUpperCase();if(view==="requests")renderRequests();if(view==="transfers"&&window.renderTransfers)window.renderTransfers();if(view==="schedule")renderSchedule();if(view==="history")renderHistory();$("#sidebar").classList.remove("open")}
+function setSidebarOpen(open){
+ const sidebar=$("#sidebar"),scrim=$("#sidebarScrim"),menu=$("#mobileMenu");
+ if(!sidebar)return;
+ sidebar.classList.toggle("open",!!open);
+ if(scrim){scrim.hidden=!open;scrim.setAttribute("aria-hidden",String(!open));}
+ if(menu)menu.setAttribute("aria-expanded",String(!!open));
+ document.body.classList.toggle("sidebar-open",!!open);
+}
+function navigate(view){currentView=view;$$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const titles={overview:"Visão geral",requests:"Solicitações",transfers:"Transferências entre lojas",schedule:"Programação",history:"Histórico",reports:"Relatórios"};$("#pageTitle").textContent=titles[view];$("#pageEyebrow").textContent=view==="overview"?"ACOMPANHAMENTO":view.toUpperCase();if(view==="requests")renderRequests();if(view==="transfers"&&window.renderTransfers)window.renderTransfers();if(view==="schedule")renderSchedule();if(view==="history")renderHistory();setSidebarOpen(false)}
 function bind(){
- $("#roleSelect").onchange=e=>{role=e.target.value;selectedStore=role==="employee"?"canelinha":"all";render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();$("#sidebar").classList.remove("open");toast("Visualização alterada.")};
- $("#storeSelect").onchange=e=>{selectedStore=e.target.value;render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();$("#sidebar").classList.remove("open");toast(`Visualizando ${stores[selectedStore]}.`)};
+ $("#roleSelect").onchange=e=>{role=e.target.value;selectedStore=role==="employee"?"canelinha":"all";render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();setSidebarOpen(false);toast("Visualização alterada.")};
+ $("#storeSelect").onchange=e=>{selectedStore=e.target.value;render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();setSidebarOpen(false);toast(`Visualizando ${stores[selectedStore]}.`)};
  $$(".nav-item").forEach(b=>b.onclick=()=>navigate(b.dataset.view));
  $$("[data-goto]").forEach(b=>b.onclick=()=>navigate(b.dataset.goto));
  $("#newRequestBtn").onclick=$("#newRequestBtn2").onclick=openNewRequest;
@@ -219,7 +227,7 @@ function bind(){
  $("#recentList").onclick=e=>{const el=e.target.closest("[data-open]");if(el)openDetail(el.dataset.open)};
  $("#scheduledItems").onclick=e=>{const el=e.target.closest("[data-open]");if(el)openDetail(el.dataset.open)};
  $$("[data-export]").forEach(b=>b.onclick=()=>exportCsv(b.dataset.export));
- $("#mobileMenu").onclick=e=>{e.stopPropagation();$("#sidebar").classList.toggle("open")};
+ $("#mobileMenu").onclick=e=>{e.stopPropagation();setSidebarOpen(!$("#sidebar").classList.contains("open"))};
  // Fechar o menu sempre que o toque ocorrer fora do painel lateral.
  document.addEventListener("click",e=>{
    const sidebar=$("#sidebar"),menuButton=$("#mobileMenu");
@@ -230,9 +238,18 @@ function bind(){
  // Em telas pequenas, fechar também ao mudar perfil/loja ou pressionar Escape.
  ["roleSelect","storeSelect"].forEach(id=>{
    const control=$("#"+id);
-   if(control)control.addEventListener("change",()=>$("#sidebar").classList.remove("open"));
+   if(control)control.addEventListener("change",()=>setSidebarOpen(false));
  });
- document.addEventListener("keydown",e=>{if(e.key==="Escape"){["modalBackdrop","detailBackdrop","actionBackdrop"].forEach(id=>$("#"+id)?.classList.remove("open"));$("#sidebar").classList.remove("open")}});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){["modalBackdrop","detailBackdrop","actionBackdrop"].forEach(id=>$("#"+id)?.classList.remove("open"));setSidebarOpen(false)}});
  ["modalBackdrop","detailBackdrop","actionBackdrop"].forEach(id=>{const back=$("#"+id);if(back)back.addEventListener("click",e=>{if(e.target===back)back.classList.remove("open")})});
+ $("#sidebarScrim")?.addEventListener("click",()=>setSidebarOpen(false));
+ $("#clearRequestFilters")?.addEventListener("click",()=>{
+  ["searchInput","statusFilter","priorityFilter","requestStoreFilter","requestDateFrom","requestDateTo"].forEach(id=>{const el=$("#"+id);if(el)el.value="";});
+  renderRequests();
+ });
+ $("#clearHistoryFilters")?.addEventListener("click",()=>{
+  ["historySearch","historyDateFrom","historyDateTo"].forEach(id=>{const el=$("#"+id);if(el)el.value="";});
+  renderHistory();
+ });
 }
 bind();render();

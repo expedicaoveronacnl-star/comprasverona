@@ -52,6 +52,7 @@
         <div><strong id="profileName">João Funcionário</strong><small id="profileRole">Funcionário</small></div>
       </div>
     </aside>
+    <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="Fechar menu" hidden></button>
 
     <main class="main">
       <header class="topbar">
@@ -82,13 +83,14 @@
       </section>
 
       <section class="view" id="view-requests">
-        <div class="toolbar">
+        <div class="toolbar request-toolbar">
           <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar produto, solicitante ou número..."></div>
           <select id="statusFilter"><option value="">Todas as situações</option></select>
           <select id="priorityFilter"><option value="">Todas as prioridades</option><option value="Urgente">Urgente</option><option value="Alta">Alta</option><option value="Normal">Normal</option></select>
           <select id="requestStoreFilter" aria-label="Filtrar por loja"><option value="">Todas as lojas</option><option value="canelinha">Verona Canelinha</option><option value="governador">Verona Governador</option></select>
           <label class="date-filter"><span>De</span><input id="requestDateFrom" type="date" aria-label="Data inicial das solicitações"></label>
           <label class="date-filter"><span>Até</span><input id="requestDateTo" type="date" aria-label="Data final das solicitações"></label>
+          <button class="btn btn-outline clear-filters-btn" id="clearRequestFilters" type="button">Limpar filtros</button>
           <button class="btn btn-primary" id="newRequestBtn2">＋ Nova solicitação</button>
         </div>
         <div class="panel table-panel">
@@ -101,7 +103,7 @@
       <section class="view" id="view-transfers">
         <div class="section-intro"><div><h2>Transferências entre lojas</h2><p>Solicite produtos entre Verona Canelinha (CNL) e Verona Governador (GCR), acompanhe disponibilidade, envio e recebimento.</p></div><button class="btn btn-primary" id="newTransferBtn">＋ Nova transferência</button></div>
         <div class="transfer-summary" id="transferSummary"></div>
-        <div class="toolbar transfer-toolbar"><div class="search-wrap"><span>⌕</span><input id="transferSearch" type="search" placeholder="Buscar código, produto ou solicitante..."></div><select id="transferStatusFilter"><option value="">Todas as situações</option></select><select id="transferDirectionFilter"><option value="">Todos os sentidos</option><option value="canelinha">Solicitada por Canelinha</option><option value="governador">Solicitada por Governador</option></select><label class="date-filter"><span>De</span><input id="transferDateFrom" type="date" aria-label="Data inicial das transferências"></label><label class="date-filter"><span>Até</span><input id="transferDateTo" type="date" aria-label="Data final das transferências"></label></div>
+        <div class="toolbar transfer-toolbar"><div class="search-wrap"><span>⌕</span><input id="transferSearch" type="search" placeholder="Buscar código, produto ou solicitante..."></div><select id="transferStatusFilter"><option value="">Todas as situações</option></select><select id="transferDirectionFilter"><option value="">Todos os sentidos</option><option value="canelinha">Solicitada por Canelinha</option><option value="governador">Solicitada por Governador</option></select><label class="date-filter"><span>De</span><input id="transferDateFrom" type="date" aria-label="Data inicial das transferências"></label><label class="date-filter"><span>Até</span><input id="transferDateTo" type="date" aria-label="Data final das transferências"></label><button class="btn btn-outline clear-filters-btn" id="clearTransferFilters" type="button">Limpar filtros</button></div>
         <div id="transferList" class="transfer-list"></div>
         <div class="modal-backdrop transfer-form-backdrop" id="transferFormBackdrop" hidden>
         <div class="panel transfer-form-panel" id="transferFormPanel" role="dialog" aria-modal="true" aria-labelledby="transferFormTitle">
@@ -129,7 +131,7 @@
 
       <section class="view" id="view-history">
         <div class="section-intro"><div><h2>Histórico de movimentações</h2><p>Registro de aprovações, compras, alterações e recebimentos.</p></div></div>
-        <div class="toolbar history-toolbar"><div class="search-wrap"><span>⌕</span><input id="historySearch" type="search" placeholder="Buscar movimentação, pedido ou responsável..."></div><label class="date-filter"><span>De</span><input id="historyDateFrom" type="date" aria-label="Data inicial do histórico"></label><label class="date-filter"><span>Até</span><input id="historyDateTo" type="date" aria-label="Data final do histórico"></label></div>
+        <div class="toolbar history-toolbar"><div class="search-wrap"><span>⌕</span><input id="historySearch" type="search" placeholder="Buscar movimentação, pedido ou responsável..."></div><label class="date-filter"><span>De</span><input id="historyDateFrom" type="date" aria-label="Data inicial do histórico"></label><label class="date-filter"><span>Até</span><input id="historyDateTo" type="date" aria-label="Data final do histórico"></label><button class="btn btn-outline clear-filters-btn" id="clearHistoryFilters" type="button">Limpar filtros</button></div>
         <div class="panel"><div id="historyList" class="timeline"></div></div>
       </section>
 
