@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14263d">
+  <title>Central de Compras | Demonstração</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">VC</div>
+        <div><strong>Central de Compras</strong><small>VERONA · DEMONSTRAÇÃO</small></div>
+      </div>
+      <div class="role-switch">
+        <label for="roleSelect">Visualizar como</label>
+        <select id="roleSelect">
+          <option value="employee">Funcionário</option>
+          <option value="buyer">Comprador</option>
+          <option value="director">Diretoria</option>
+        </select>
+      </div>
+      <div class="store-switch" id="storeSwitchWrap">
+        <label for="storeSelect">Loja</label>
+        <select id="storeSelect">
+          <option value="all">Todas as lojas</option>
+          <option value="canelinha">Verona Canelinha</option>
+          <option value="governador">Verona Governador</option>
+        </select>
+      </div>
+      <nav class="nav" id="nav">
+        <button class="nav-item active" data-view="overview"><span>▦</span> Visão geral</button>
+        <button class="nav-item" data-view="requests"><span>☷</span> Solicitações <b id="navRequestCount">0</b></button>
+        <button class="nav-item" data-view="schedule"><span>▣</span> Programação</button>
+        <button class="nav-item" data-view="history"><span>◷</span> Histórico</button>
+        <button class="nav-item" data-view="reports"><span>▤</span> Relatórios</button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="status-dot"></span>
+        Protótipo sem banco de dados
+        <small>Os dados ficam neste navegador.</small>
+      </div>
+      <div class="profile">
+        <div class="avatar" id="profileAvatar">JF</div>
+        <div><strong id="profileName">João Funcionário</strong><small id="profileRole">Funcionário</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu">☰</button>
+        <div><div class="eyebrow" id="pageEyebrow">ACOMPANHAMENTO</div><h1 id="pageTitle">Visão geral</h1></div>
+        <div class="top-actions">
+          <span class="demo-tag">AMBIENTE DEMONSTRATIVO</span>
+          <button class="btn btn-primary" id="newRequestBtn">＋ Nova solicitação</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-overview">
+        <div class="welcome-row">
+          <div><h2 id="welcomeTitle">Olá, João!</h2><p id="welcomeText">Acompanhe os pedidos da sua loja.</p></div>
+          <div class="date-chip" id="todayLabel"></div>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="content-grid">
+          <section class="panel panel-wide">
+            <div class="panel-head"><div><h3 id="recentTitle">Pedidos recentes</h3><p>Atualizações mais recentes das solicitações</p></div><button class="link-btn" data-goto="requests">Ver todos →</button></div>
+            <div id="recentList" class="request-list"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><div><h3>Resumo por situação</h3><p>Visão rápida dos pedidos</p></div></div>
+            <div id="statusSummary" class="status-summary"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="view-requests">
+        <div class="toolbar">
+          <div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar produto, solicitante ou número..."></div>
+          <select id="statusFilter"><option value="">Todas as situações</option></select>
+          <select id="priorityFilter"><option value="">Todas as prioridades</option><option value="Urgente">Urgente</option><option value="Alta">Alta</option><option value="Normal">Normal</option></select>
+          <button class="btn btn-primary" id="newRequestBtn2">＋ Nova solicitação</button>
+        </div>
+        <div class="panel table-panel">
+          <div class="panel-head"><div><h3>Solicitações</h3><p id="requestSubtitle">Pedidos registrados no sistema</p></div><span class="muted" id="requestCount"></span></div>
+          <div class="table-scroll"><table><thead><tr><th>Solicitação</th><th>Solicitante / Loja</th><th>Itens</th><th>Prioridade</th><th>Atualização</th><th>Situação</th><th></th></tr></thead><tbody id="requestTable"></tbody></table></div>
+          <div class="mobile-request-list" id="mobileRequestList"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-schedule">
+        <div class="section-intro"><div><h2>Programação de compras</h2><p>Organize os pedidos por data e acompanhe o que ainda não tem previsão.</p></div></div>
+        <div class="schedule-grid" id="scheduleGrid"></div>
+        <div class="panel table-panel"><div class="panel-head"><div><h3>Itens programados</h3><p>Produtos aprovados aguardando compra</p></div></div><div id="scheduledItems" class="request-list"></div></div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="section-intro"><div><h2>Histórico de movimentações</h2><p>Registro de aprovações, compras, alterações e recebimentos.</p></div></div>
+        <div class="panel"><div id="historyList" class="timeline"></div></div>
+      </section>
+
+      <section class="view" id="view-reports">
+        <div class="section-intro"><div><h2>Relatórios</h2><p>Exporte os dados demonstrativos para abrir no Excel ou em outro editor de planilhas.</p></div></div>
+        <div class="report-grid">
+          <div class="report-card"><div class="report-icon blue">☷</div><h3>Solicitações</h3><p>Quem solicitou, produtos, quantidades e datas.</p><button class="btn btn-outline" data-export="requests">Exportar CSV</button></div>
+          <div class="report-card"><div class="report-icon purple">▣</div><h3>Compras</h3><p>Fornecedor, valor, data da compra e previsão.</p><button class="btn btn-outline" data-export="purchases">Exportar CSV</button></div>
+          <div class="report-card"><div class="report-icon orange">◷</div><h3>Pendências</h3><p>Itens aguardando compra, entrega ou resolução.</p><button class="btn btn-outline" data-export="pending">Exportar CSV</button></div>
+        </div>
+        <div class="notice"><strong>Observação:</strong> nesta demonstração, os relatórios são exportados em CSV, formato que pode ser aberto no Excel. A geração de PDF poderá ser incluída na próxima etapa.</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head"><div><div class="eyebrow">CENTRAL DE COMPRAS</div><h2 id="modalTitle">Nova solicitação</h2></div><button class="icon-btn" id="closeModal" aria-label="Fechar">×</button></div>
+      <form id="requestForm">
+        <div class="form-grid">
+          <label>Solicitante<input id="requesterInput" required value="João Funcionário"></label>
+          <label>Loja<select id="requestStore"><option value="canelinha">Verona Canelinha</option><option value="governador">Verona Governador</option></select></label>
+          <label>Setor<input id="sectorInput" placeholder="Ex.: Oficina, administrativo"></label>
+          <label>Prioridade<select id="requestPriority"><option>Normal</option><option>Alta</option><option>Urgente</option></select></label>
+        </div>
+        <div class="form-section-head"><div><h3>Produtos solicitados</h3><p>Inclua um ou mais itens na mesma solicitação.</p></div><button type="button" class="btn btn-outline btn-small" id="addItemBtn">＋ Adicionar produto</button></div>
+        <div id="formItems" class="form-items"></div>
+        <label>Observações gerais<textarea id="requestNotes" rows="2" placeholder="Detalhes adicionais, aplicação ou necessidade..."></textarea></label>
+        <div class="modal-actions"><button type="button" class="btn btn-outline" id="cancelModal">Cancelar</button><button type="submit" class="btn btn-primary">Enviar solicitação</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="detailBackdrop">
+    <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal-head"><div><div class="eyebrow" id="detailEyebrow">DETALHES DO PEDIDO</div><h2 id="detailTitle">Solicitação</h2></div><button class="icon-btn" id="closeDetail">×</button></div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="actionBackdrop">
+    <div class="modal action-modal" role="dialog" aria-modal="true" aria-labelledby="actionTitle">
+      <div class="modal-head"><div><div class="eyebrow">CENTRAL DE COMPRAS</div><h2 id="actionTitle">Editar produto</h2></div><button class="icon-btn" id="closeAction" aria-label="Fechar">×</button></div>
+      <form id="actionForm"><div id="actionFields"></div><div class="modal-actions"><button type="button" class="btn btn-outline" id="cancelAction">Cancelar</button><button type="submit" class="btn btn-primary" id="saveAction">Salvar alterações</button></div></form>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

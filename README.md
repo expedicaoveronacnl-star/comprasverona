@@ -1,0 +1,59 @@
+# Central de Compras — Protótipo para Vercel
+
+Protótipo estático feito com HTML, CSS e JavaScript puro. Não utiliza banco de dados nem backend.
+
+## Publicar na Vercel
+1. Extraia `prototipo_compras_vercel.zip`.
+2. Acesse https://vercel.com e crie um novo projeto.
+3. Importe a pasta/repositório com os arquivos `index.html`, `styles.css` e `app.js`.
+4. Framework Preset: **Other**.
+5. Build Command: deixe vazio.
+6. Output Directory: `.` (raiz do projeto).
+7. Clique em Deploy.
+
+Também pode publicar conectando o repositório GitHub que contém estes arquivos.
+
+## Como testar
+- Use o seletor “Visualizar como” na barra lateral para alternar entre Funcionário, Comprador e Diretoria.
+- O seletor “Loja” permite alternar as lojas para os perfis que têm visão das duas.
+- Crie solicitações, abra detalhes, aprove produtos, registre compra e simule recebimento.
+- Os dados ficam no `localStorage` do navegador. Cada navegador/dispositivo terá seus próprios dados; não há sincronização entre usuários.
+
+## Limitações intencionais
+- Não existe autenticação real. O seletor de perfil serve apenas para demonstração.
+- Não existe banco de dados, upload real de arquivos, push notification, chat ou integração de e-mail/WhatsApp.
+- Os dados iniciais são fictícios.
+- Os relatórios são exportados em CSV (compatível com Excel).
+- Não use dados reais ou informações confidenciais neste protótipo.
+
+
+## Iniciar com Node.js (CMD / PowerShell)
+
+Requisito: Node.js instalado.
+
+1. Abra a pasta do projeto no Explorador de Arquivos.
+2. Clique na barra de endereço, digite `cmd` e pressione Enter.
+3. Execute:
+
+```bash
+npm start
+```
+
+4. Abra `http://localhost:3000` no navegador.
+5. Para parar o servidor, volte ao terminal e pressione `Ctrl + C`.
+
+Para desenvolvimento com reinicialização automática ao alterar `server.js`:
+
+```bash
+npm run dev
+```
+
+O servidor Node.js serve os arquivos estáticos. Ele ainda não é um backend com banco de dados; os dados de demonstração continuam guardados no armazenamento local (`localStorage`) de cada navegador.
+
+
+## Fluxo de compra e recebimento
+- O comprador registra a compra; o item passa para **Já pedido / Comprado**.
+- Quando o produto chega fisicamente, o comprador abre a solicitação e toca em **Marcar que chegou** no item correspondente.
+- O item passa para **Aguardando entrega / confirmação** (status interno `delivery`).
+- O funcionário abre a mesma solicitação e toca em **Confirmar que recebi** no produto que chegou.
+- O item passa para **Recebido**, e a movimentação fica no histórico.
