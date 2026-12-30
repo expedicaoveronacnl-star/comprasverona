@@ -172,8 +172,8 @@ function exportCsv(type){
 }
 function navigate(view){currentView=view;$$(".view").forEach(v=>v.classList.toggle("active",v.id===`view-${view}`));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view));const titles={overview:"Visão geral",requests:"Solicitações",transfers:"Transferências entre lojas",schedule:"Programação",history:"Histórico",reports:"Relatórios"};$("#pageTitle").textContent=titles[view];$("#pageEyebrow").textContent=view==="overview"?"ACOMPANHAMENTO":view.toUpperCase();if(view==="requests")renderRequests();if(view==="transfers"&&window.renderTransfers)window.renderTransfers();if(view==="schedule")renderSchedule();if(view==="history")renderHistory();$("#sidebar").classList.remove("open")}
 function bind(){
- $("#roleSelect").onchange=e=>{role=e.target.value;selectedStore=role==="employee"?"canelinha":"all";render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();toast("Visualização alterada.")};
- $("#storeSelect").onchange=e=>{selectedStore=e.target.value;render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();toast(`Visualizando ${stores[selectedStore]}.`)};
+ $("#roleSelect").onchange=e=>{role=e.target.value;selectedStore=role==="employee"?"canelinha":"all";render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();$("#sidebar").classList.remove("open");toast("Visualização alterada.")};
+ $("#storeSelect").onchange=e=>{selectedStore=e.target.value;render();if(currentView==="transfers"&&window.renderTransfers)window.renderTransfers();$("#sidebar").classList.remove("open");toast(`Visualizando ${stores[selectedStore]}.`)};
  $$(".nav-item").forEach(b=>b.onclick=()=>navigate(b.dataset.view));
  $$("[data-goto]").forEach(b=>b.onclick=()=>navigate(b.dataset.goto));
  $("#newRequestBtn").onclick=$("#newRequestBtn2").onclick=openNewRequest;
@@ -188,6 +188,19 @@ function bind(){
  $("#recentList").onclick=e=>{const el=e.target.closest("[data-open]");if(el)openDetail(el.dataset.open)};
  $("#scheduledItems").onclick=e=>{const el=e.target.closest("[data-open]");if(el)openDetail(el.dataset.open)};
  $$("[data-export]").forEach(b=>b.onclick=()=>exportCsv(b.dataset.export));
- $("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");
+ $("#mobileMenu").onclick=e=>{e.stopPropagation();$("#sidebar").classList.toggle("open")};
+ // Fechar o menu sempre que o toque ocorrer fora do painel lateral.
+ document.addEventListener("click",e=>{
+   const sidebar=$("#sidebar"),menuButton=$("#mobileMenu");
+   if(!sidebar||!sidebar.classList.contains("open"))return;
+   if(sidebar.contains(e.target)||(menuButton&&menuButton.contains(e.target)))return;
+   sidebar.classList.remove("open");
+ });
+ // Em telas pequenas, fechar também ao mudar perfil/loja ou pressionar Escape.
+ ["roleSelect","storeSelect"].forEach(id=>{
+   const control=$("#"+id);
+   if(control)control.addEventListener("change",()=>$("#sidebar").classList.remove("open"));
+ });
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#sidebar").classList.remove("open")});
 }
 bind();render();
