@@ -84,3 +84,19 @@ Nesta versão, o seletor de perfil continua sendo uma simulação: funcionários
 - Adicionada validação e tratamento de erros nas ações.
 - Atualizada a identidade visual com o logotipo oficial Verona e ícones PWA.
 - Cache do PWA atualizado para v8.
+
+
+## Dossiê complementar de auditoria — 30/12/2026
+
+Pontos adicionais identificados na revisão do código:
+- `transfers_2.js` é arquivo redundante/não utilizado: não deve ser editado como fonte principal; `index.html` carrega `transfers.js`.
+- A função `status(it)` precisa representar explicitamente itens integralmente cancelados; caso contrário, podem aparecer como solicitados.
+- Ordenações baseadas em `localeCompare` sobre datas `DD/MM/YYYY` ou textos de histórico não garantem ordem cronológica.
+- A leitura de `verona_demo_requests` em `app.js` precisa tratar JSON corrompido; o salvamento também deve tratar indisponibilidade/limite do armazenamento.
+- `exportCsv` deve escapar campos CSV e revogar a URL temporária após o início do download, inclusive em fluxos de erro.
+- O `controllerchange` do PWA pode provocar recarregamento automático ao trocar o controlador; não é prova de loop infinito, mas requer controle para evitar reload desnecessário. `skipWaiting()` e `clients.claim()` aceleram a ativação e troca de controlador.
+- A duplicação da chave `.png` em `server.js` é redundante e deve ser removida.
+- A combinação de `hidden`, classe `open` e regras CSS com `!important` nos diálogos deve ser simplificada para uma única estratégia por modal.
+- O cadastro de transferência agora abre em modal próprio, com fechamento por botão, clique no fundo e tecla Escape, mantendo adaptação para celular.
+
+Estes itens são uma lista de auditoria e correção. A presença de um item no dossiê não significa que todos os demais já foram corrigidos.
